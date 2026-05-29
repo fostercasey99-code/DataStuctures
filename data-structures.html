@@ -1,0 +1,1203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Data Structures Explorer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;500;600;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0e11; --bg2: #13151a; --bg3: #1a1d24;
+    --border: rgba(255,255,255,0.08); --border-hi: rgba(255,255,255,0.16);
+    --text: #e8e6e0; --text2: #888785; --text3: #555450;
+    --accent: #4f8ef7; --amber: #f0a030; --coral: #f06050;
+    --font-head: 'Syne', sans-serif; --font-body: 'Inter', sans-serif;
+    --font-mono: 'DM Mono', monospace;
+    --radius: 10px; --radius-sm: 6px;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: var(--font-body); min-height: 100vh; line-height: 1.6; }
+  .site-header {
+    border-bottom: 1px solid var(--border); padding: 0 40px;
+    display: flex; align-items: center; gap: 20px; height: 60px;
+    position: sticky; top: 0; background: rgba(13,14,17,0.95);
+    backdrop-filter: blur(12px); z-index: 100;
+  }
+  .site-header h1 { font-family: var(--font-head); font-size: 16px; font-weight: 700; letter-spacing: 0.02em; }
+  .header-pill { font-family: var(--font-mono); font-size: 10px; padding: 3px 8px; background: rgba(79,142,247,0.12); color: var(--accent); border: 1px solid rgba(79,142,247,0.25); border-radius: 20px; }
+  .header-sub { font-size: 12px; color: var(--text3); margin-left: auto; font-family: var(--font-mono); }
+  .layout { display: flex; min-height: calc(100vh - 60px); }
+  .sidebar { width: 200px; flex-shrink: 0; border-right: 1px solid var(--border); padding: 24px 0; position: sticky; top: 60px; height: calc(100vh - 60px); overflow-y: auto; }
+  .sidebar-label { font-family: var(--font-mono); font-size: 10px; color: var(--text3); letter-spacing: 0.08em; text-transform: uppercase; padding: 0 20px 12px; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 20px; cursor: pointer; transition: all 0.15s; font-size: 13px; color: var(--text2); border-left: 2px solid transparent; user-select: none; }
+  .nav-item:hover { color: var(--text); background: rgba(255,255,255,0.03); }
+  .nav-item.active { color: var(--text); border-left-color: var(--accent); background: rgba(79,142,247,0.06); font-weight: 500; }
+  .nav-dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; background: var(--border-hi); transition: background 0.15s; }
+  .nav-item.active .nav-dot { background: var(--accent); }
+  .nav-complexity { font-family: var(--font-mono); font-size: 10px; color: var(--text3); margin-left: auto; }
+  .main { flex: 1; padding: 40px; max-width: 900px; }
+  .panel { display: none; } .panel.active { display: block; }
+  .panel-header { margin-bottom: 28px; }
+  .panel-title-row { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
+  .panel-title { font-family: var(--font-head); font-size: 28px; font-weight: 700; }
+  .panel-badge { font-family: var(--font-mono); font-size: 10px; padding: 4px 10px; border-radius: 20px; border: 1px solid var(--border-hi); color: var(--text2); white-space: nowrap; }
+  .panel-desc { font-size: 14px; color: var(--text2); line-height: 1.7; max-width: 600px; }
+  .complexity-row { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+  .chip { font-family: var(--font-mono); font-size: 11px; padding: 4px 10px; border-radius: var(--radius-sm); background: var(--bg3); border: 1px solid var(--border); color: var(--text2); }
+  .chip span { color: var(--accent); }
+  .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 20px; }
+  .ctrl-input { width: 70px; font-size: 13px; font-family: var(--font-mono); padding: 7px 10px; border: 1px solid var(--border-hi); border-radius: var(--radius-sm); background: var(--bg3); color: var(--text); outline: none; transition: border-color 0.15s; }
+  .ctrl-input:focus { border-color: var(--accent); }
+  .ctrl-input::placeholder { color: var(--text3); }
+  .ctrl-label { font-family: var(--font-mono); font-size: 11px; color: var(--text3); }
+  .ctrl-btn { font-size: 12px; font-family: var(--font-body); font-weight: 500; padding: 7px 16px; border: 1px solid var(--border-hi); border-radius: var(--radius-sm); background: var(--bg3); color: var(--text); cursor: pointer; transition: all 0.15s; }
+  .ctrl-btn:hover { background: rgba(255,255,255,0.07); border-color: rgba(255,255,255,0.22); }
+  .ctrl-btn:active { transform: scale(0.97); }
+  .ctrl-btn.primary { background: rgba(79,142,247,0.15); border-color: rgba(79,142,247,0.35); color: #a8c8ff; }
+  .ctrl-btn.primary:hover { background: rgba(79,142,247,0.25); }
+  .ctrl-btn.step-btn { background: rgba(62,201,160,0.12); border-color: rgba(62,201,160,0.3); color: #7de8c8; }
+  .ctrl-btn.step-btn:hover { background: rgba(62,201,160,0.22); }
+  .ctrl-btn.step-btn:disabled { opacity: 0.35; cursor: default; transform: none; }
+  .ctrl-sep { width: 1px; height: 24px; background: var(--border); margin: 0 4px; }
+  .canvas-card { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; margin-bottom: 12px; }
+  canvas { display: block; width: 100%; }
+  .log { font-family: var(--font-mono); font-size: 12px; color: var(--text3); min-height: 20px; padding: 6px 12px; background: var(--bg3); border: 1px solid var(--border); border-radius: var(--radius-sm); transition: color 0.2s; }
+  .log.active { color: var(--amber); }
+  .callout { font-size: 13px; color: var(--text2); background: rgba(79,142,247,0.05); border: 1px solid rgba(79,142,247,0.15); border-left: 3px solid var(--accent); border-radius: var(--radius-sm); padding: 10px 14px; margin-top: 16px; line-height: 1.6; }
+  .callout strong { color: var(--text); font-weight: 500; }
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border-hi); border-radius: 3px; }
+</style>
+</head>
+<body>
+<header class="site-header">
+  <h1>Data Structures</h1>
+</header>
+<div class="layout">
+  <nav class="sidebar">
+    <div class="sidebar-label">Structures</div>
+    <div id="nav-items"></div>
+  </nav>
+  <main class="main" id="panels"></main>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════
+   COLORS & DRAWING PRIMITIVES
+═══════════════════════════════════════════════ */
+const COLORS = {
+  blue:   { fill:'rgba(79,142,247,0.15)',  stroke:'rgba(79,142,247,0.6)',   text:'#a8c8ff' },
+  teal:   { fill:'rgba(62,201,160,0.15)',  stroke:'rgba(62,201,160,0.6)',   text:'#7de8c8' },
+  amber:  { fill:'rgba(240,160,48,0.22)',  stroke:'rgba(240,160,48,0.65)',  text:'#ffc860' },
+  coral:  { fill:'rgba(240,96,80,0.18)',   stroke:'rgba(240,96,80,0.6)',    text:'#ff9a90' },
+  green:  { fill:'rgba(94,196,96,0.15)',   stroke:'rgba(94,196,96,0.6)',    text:'#90dd92' },
+  gray:   { fill:'rgba(255,255,255,0.05)', stroke:'rgba(255,255,255,0.16)', text:'#888785' },
+  purple: { fill:'rgba(159,126,247,0.15)', stroke:'rgba(159,126,247,0.6)',  text:'#c4adff' },
+};
+const getC = n => COLORS[n] || COLORS.blue;
+
+/* Sharp canvas setup — integer pixel coords prevent blurry text */
+function sizeCanvas(id, h) {
+  const c = document.getElementById(id); if (!c) return null;
+  const dpr = window.devicePixelRatio || 1;
+  const W = c.parentElement.clientWidth;
+  c.width  = Math.round(W * dpr);
+  c.height = Math.round(h * dpr);
+  c.style.width  = W + 'px';
+  c.style.height = h + 'px';
+  const ctx = c.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  /* Half-pixel translate so 1px strokes land on whole pixels */
+  ctx.translate(0.5, 0.5);
+  return { c, ctx, W, H: h };
+}
+
+function roundRect(ctx, x, y, w, h, r=6) {
+  x=Math.round(x); y=Math.round(y); w=Math.round(w); h=Math.round(h);
+  ctx.beginPath();
+  ctx.moveTo(x+r,y); ctx.lineTo(x+w-r,y);
+  ctx.arcTo(x+w,y,x+w,y+r,r); ctx.lineTo(x+w,y+h-r);
+  ctx.arcTo(x+w,y+h,x+w-r,y+h,r); ctx.lineTo(x+r,y+h);
+  ctx.arcTo(x,y+h,x,y+h-r,r); ctx.lineTo(x,y+r);
+  ctx.arcTo(x,y,x+r,y,r); ctx.closePath();
+}
+
+function drawRect(ctx, x, y, w, h, text, color='blue', alpha=1, hi=false, rx=6) {
+  const c = getC(color);
+  ctx.save(); ctx.globalAlpha = alpha;
+  roundRect(ctx, x, y, w, h, rx);
+  ctx.fillStyle   = hi ? 'rgba(240,160,48,0.22)' : c.fill;
+  ctx.strokeStyle = hi ? 'rgba(240,160,48,0.75)' : c.stroke;
+  ctx.lineWidth   = hi ? 1.5 : 0.8;
+  ctx.fill(); ctx.stroke();
+  if (text !== null && text !== undefined) {
+    ctx.fillStyle    = hi ? '#ffc860' : c.text;
+    ctx.font         = '500 12px "DM Mono",monospace';
+    ctx.textAlign    = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(String(text), Math.round(x+w/2), Math.round(y+h/2));
+  }
+  ctx.restore();
+}
+
+function drawCircle(ctx, x, y, r, text, color='blue', hi=false) {
+  const c = getC(color);
+  ctx.save();
+  ctx.beginPath(); ctx.arc(Math.round(x), Math.round(y), r, 0, Math.PI*2);
+  ctx.fillStyle   = hi ? 'rgba(240,160,48,0.22)' : c.fill;
+  ctx.strokeStyle = hi ? 'rgba(240,160,48,0.75)' : c.stroke;
+  ctx.lineWidth   = hi ? 1.5 : 0.8;
+  ctx.fill(); ctx.stroke();
+  ctx.fillStyle    = hi ? '#ffc860' : c.text;
+  ctx.font         = '500 12px "DM Mono",monospace';
+  ctx.textAlign    = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(String(text), Math.round(x), Math.round(y));
+  ctx.restore();
+}
+
+function arrowLine(ctx, x1, y1, x2, y2, color='rgba(255,255,255,0.25)', sz=7) {
+  ctx.save();
+  ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 1;
+  const ang = Math.atan2(y2-y1, x2-x1);
+  ctx.beginPath(); ctx.moveTo(Math.round(x1),Math.round(y1)); ctx.lineTo(Math.round(x2),Math.round(y2)); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(Math.round(x2), Math.round(y2));
+  ctx.lineTo(Math.round(x2-sz*Math.cos(ang-0.4)), Math.round(y2-sz*Math.sin(ang-0.4)));
+  ctx.lineTo(Math.round(x2-sz*Math.cos(ang+0.4)), Math.round(y2-sz*Math.sin(ang+0.4)));
+  ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+
+/* Crisp label — always integer coords */
+function lbl(ctx, x, y, text, size=11, color='#555450', align='center') {
+  ctx.save();
+  ctx.font         = `${size}px "DM Mono",monospace`;
+  ctx.fillStyle    = color;
+  ctx.textAlign    = align;
+  ctx.textBaseline = 'middle';
+  ctx.fillText(String(text), Math.round(x), Math.round(y));
+  ctx.restore();
+}
+
+function lerp(a, b, t) { return a + (b-a)*t; }
+function easeOut(t) { return 1 - Math.pow(1-t, 3); }
+
+function setLog(id, text, active=false) {
+  const el = document.getElementById(id); if (!el) return;
+  el.textContent = text;
+  el.classList.toggle('active', active);
+}
+function setBtnDisabled(id, dis) {
+  const el = document.getElementById(id); if (el) el.disabled = dis;
+}
+
+/* ═══════════════════════════════════════════════
+   RECORD
+═══════════════════════════════════════════════ */
+const recFields = [
+  { key:'firstName', val:'Maria',              type:'String' },
+  { key:'lastName',  val:'Lu',                 type:'String' },
+  { key:'title',     val:'Software Developer', type:'String' },
+  { key:'salary',    val:'95000',              type:'Number' },
+];
+let recHi = '';
+
+function recDraw() {
+  const s = sizeCanvas('rec-canvas', 180); if (!s) return;
+  const { ctx, W } = s;
+  ctx.clearRect(-1,-1,W+2,182);
+  const kw=140, vw=200, tw=60, rowH=30, gap=5;
+  const totalW = kw+vw+tw+30;
+  const sx = (W-totalW)/2, sy = 20;
+  lbl(ctx, sx+kw/2,       sy-10, 'field', 10, '#555450');
+  lbl(ctx, sx+kw+15+vw/2, sy-10, 'value', 10, '#555450');
+  lbl(ctx, sx+kw+vw+30+tw/2, sy-10, 'type', 10, '#555450');
+  recFields.forEach(({key,val,type},i) => {
+    const y = sy + i*(rowH+gap);
+    const hi = recHi === key;
+    drawRect(ctx, sx, y, kw, rowH, key, 'gray', 1, hi);
+    drawRect(ctx, sx+kw+15, y, vw, rowH, val, hi?'amber':'teal', 1, hi);
+    drawRect(ctx, sx+kw+vw+30, y, tw, rowH, type, 'gray', 0.6, false);
+    if (hi) arrowLine(ctx, sx-24, y+rowH/2, sx-3, y+rowH/2, 'rgba(240,160,48,0.7)');
+  });
+}
+function recHighlight(f) {
+  recHi = f; recDraw();
+  const r = recFields.find(x=>x.key===f);
+  setLog('rec-log', `record.${f} → "${r.val}"  (${r.type})`, true);
+}
+function recReset() { recHi=''; recDraw(); setLog('rec-log','Click a field button to access it directly by name.'); }
+
+/* ═══════════════════════════════════════════════
+   ARRAY — smooth rAF animation
+═══════════════════════════════════════════════ */
+let arrData = [35,20,7,18,10];
+let arrAnim = null; // cancel token
+
+const ARR = { bw:58, bh:46, gap:6, sy:34 };
+
+function arrGetX(count, i, W) {
+  const totalW = count*(ARR.bw+ARR.gap) - ARR.gap;
+  return (W-totalW)/2 + i*(ARR.bw+ARR.gap);
+}
+
+/* positions: array of {val, x, alpha, highlight} */
+function arrDrawPositions(positions, W, H, ctx, insertGhost=null) {
+  ctx.clearRect(-1,-1,W+2,H+2);
+  lbl(ctx, W/2, 16, 'index →', 10, '#555450');
+  positions.forEach((p,i) => {
+    ctx.save(); ctx.globalAlpha = p.alpha;
+    drawRect(ctx, p.x, ARR.sy, ARR.bw, ARR.bh, p.val, p.highlight?'amber':'blue', 1, p.highlight);
+    lbl(ctx, p.x + ARR.bw/2, ARR.sy + ARR.bh + 14, String(i), 10, p.highlight?'#ffc860':'#555450');
+    ctx.restore();
+  });
+  if (insertGhost) {
+    ctx.save(); ctx.globalAlpha = insertGhost.alpha;
+    drawRect(ctx, insertGhost.x, ARR.sy, ARR.bw, ARR.bh, insertGhost.val, 'teal', 1, true);
+    ctx.restore();
+  }
+}
+
+function arrCancelAnim() { if (arrAnim) { cancelAnimationFrame(arrAnim); arrAnim=null; } }
+
+function arrInsert() {
+  arrCancelAnim();
+  const val = parseInt(document.getElementById('arr-val').value)||0;
+  const idx = Math.max(0, Math.min(parseInt(document.getElementById('arr-idx').value)||0, arrData.length));
+  const s = sizeCanvas('arr-canvas',150); if (!s) return;
+  const { ctx, W, H } = s;
+
+  /* Build start positions (current data) */
+  let positions = arrData.map((v,i) => ({
+    val: v,
+    x: arrGetX(arrData.length, i, W),
+    targetX: arrGetX(arrData.length+1, i >= idx ? i+1 : i, W),
+    alpha: 1,
+    highlight: false,
+  }));
+
+  const ghostStartX = arrGetX(arrData.length+1, idx, W) - (ARR.bw+ARR.gap)*2;
+  const ghostTargetX = arrGetX(arrData.length+1, idx, W);
+  let ghostAlpha = 0;
+
+  const DURATION = 700; // ms total for the shift
+  let startTime = null;
+
+  setLog('arr-log', `Shifting ${arrData.length - idx} element(s) right to make room…`, true);
+
+  function frame(now) {
+    if (!startTime) startTime = now;
+    const t = easeOut(Math.min((now - startTime) / DURATION, 1));
+
+    const animPositions = positions.map(p => ({
+      ...p,
+      x: lerp(arrGetX(arrData.length, positions.indexOf(p), W), p.targetX, t),
+    }));
+    ghostAlpha = t * 0.5;
+    const ghost = { val, x: lerp(ghostStartX, ghostTargetX, t), alpha: ghostAlpha };
+
+    arrDrawPositions(animPositions, W, H, ctx, ghost);
+
+    if (t < 1) {
+      arrAnim = requestAnimationFrame(frame);
+    } else {
+      /* Commit */
+      arrData = [...arrData.slice(0,idx), val, ...arrData.slice(idx)];
+      const finalPositions = arrData.map((v,i) => ({
+        val: v, x: arrGetX(arrData.length, i, W), alpha: 1, highlight: i===idx,
+      }));
+      arrDrawPositions(finalPositions, W, H, ctx);
+      setLog('arr-log', `Inserted ${val} at [${idx}]. Shifted ${arrData.length-1-idx} element(s). O(n) worst case.`, true);
+      arrAnim = null;
+    }
+  }
+  arrAnim = requestAnimationFrame(frame);
+}
+
+function arrRemove() {
+  arrCancelAnim();
+  const idx = Math.max(0, Math.min(parseInt(document.getElementById('arr-idx').value)||0, arrData.length-1));
+  const removed = arrData[idx];
+  const s = sizeCanvas('arr-canvas',150); if (!s) return;
+  const { ctx, W, H } = s;
+
+  const DURATION = 700;
+  let startTime = null;
+
+  /* Phase 1: fade out the removed element */
+  function fadeOut(now) {
+    if (!startTime) startTime = now;
+    const t = easeOut(Math.min((now - startTime) / 300, 1));
+    const positions = arrData.map((v,i) => ({
+      val: v, x: arrGetX(arrData.length, i, W),
+      alpha: i===idx ? 1-t : 1, highlight: i===idx,
+    }));
+    arrDrawPositions(positions, W, H, ctx);
+    if (t < 1) { arrAnim = requestAnimationFrame(fadeOut); }
+    else { startTime = null; arrAnim = requestAnimationFrame(shiftLeft); }
+  }
+
+  /* Phase 2: slide elements left */
+  function shiftLeft(now) {
+    if (!startTime) startTime = now;
+    const t = easeOut(Math.min((now - startTime) / DURATION, 1));
+    const remaining = arrData.filter((_,i)=>i!==idx);
+    const positions = remaining.map((v,i) => {
+      const srcIdx = i >= idx ? i+1 : i;
+      const srcX = arrGetX(arrData.length, srcIdx, W);
+      const dstX = arrGetX(remaining.length, i, W);
+      return { val: v, x: lerp(srcX, dstX, t), alpha: 1, highlight: false };
+    });
+    arrDrawPositions(positions, W, H, ctx);
+    if (t < 1) { arrAnim = requestAnimationFrame(shiftLeft); }
+    else {
+      arrData = arrData.filter((_,i)=>i!==idx);
+      const final = arrData.map((v,i) => ({ val:v, x:arrGetX(arrData.length,i,W), alpha:1, highlight:false }));
+      arrDrawPositions(final, W, H, ctx);
+      setLog('arr-log', `Removed ${removed}. Shifted ${arrData.length-idx} element(s) left. O(n) worst case.`);
+      arrAnim = null;
+    }
+  }
+
+  setLog('arr-log', `Removing [${idx}]=${removed}…`, true);
+  arrAnim = requestAnimationFrame(fadeOut);
+}
+
+function arrReset() {
+  arrCancelAnim();
+  arrData=[35,20,7,18,10];
+  const s = sizeCanvas('arr-canvas',150); if (!s) return;
+  const { ctx, W, H } = s;
+  const positions = arrData.map((v,i) => ({ val:v, x:arrGetX(arrData.length,i,W), alpha:1, highlight:false }));
+  arrDrawPositions(positions, W, H, ctx);
+  setLog('arr-log','Insert or remove an element and watch the smooth shifting.');
+}
+
+function arrInit() { arrReset(); }
+
+/* ═══════════════════════════════════════════════
+   LINKED LIST — rAF animation with pointer redraw
+═══════════════════════════════════════════════ */
+let llData = [10, 5, 17, 8];
+let llAnimId = null;
+
+const LL = { nw:72, nh:38, gap:36 };
+
+function llCancelAnim() { if (llAnimId) { cancelAnimationFrame(llAnimId); llAnimId=null; } }
+
+/* Draw the list given a list of node descriptors:
+   [{val, x, y, alpha, color, pointerTo (index or null), highlight}]
+   plus an optional curved "bypass" arrow for removals */
+function llDrawNodes(ctx, W, H, nodes, bypassFrom=null, bypassTo=null, bypassAlpha=0) {
+  ctx.clearRect(-1,-1,W+2,H+2);
+  const sy = 68;
+
+  /* head arrow */
+  if (nodes.length) {
+    lbl(ctx, nodes[0].x - 32, sy+LL.nh/2, 'head', 10, '#555450');
+    arrowLine(ctx, nodes[0].x-18, sy+LL.nh/2, nodes[0].x-2, sy+LL.nh/2, 'rgba(79,142,247,0.5)');
+  }
+
+  /* Draw arrows first (behind nodes) */
+  nodes.forEach((nd, i) => {
+    if (nd.pointerTo !== null && nd.pointerTo < nodes.length) {
+      const target = nodes[nd.pointerTo];
+      const x1 = nd.x + LL.nw;
+      const x2 = target.x - 2;
+      const y  = sy + LL.nh/2;
+      ctx.save(); ctx.globalAlpha = Math.min(nd.alpha, target.alpha);
+      arrowLine(ctx, x1, y, x2, y, 'rgba(79,142,247,0.55)');
+      ctx.restore();
+    } else if (nd.pointerTo === null) {
+      /* null terminator */
+      ctx.save(); ctx.globalAlpha = nd.alpha;
+      lbl(ctx, nd.x + LL.nw + 18, sy + LL.nh/2, 'null', 10, '#555450');
+      ctx.restore();
+    }
+  });
+
+  /* Bypass arc (for remove — arc over the removed node) */
+  if (bypassFrom !== null && bypassTo !== null && bypassAlpha > 0) {
+    const x1 = bypassFrom.x + LL.nw;
+    const x2 = bypassTo.x - 2;
+    const midX = (x1 + x2) / 2;
+    const midY = sy + LL.nh/2;
+    const rise = -44;
+    ctx.save(); ctx.globalAlpha = bypassAlpha;
+    ctx.strokeStyle = 'rgba(240,160,48,0.8)'; ctx.fillStyle = 'rgba(240,160,48,0.8)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x1, midY);
+    ctx.quadraticCurveTo(midX, midY+rise, x2, midY);
+    ctx.stroke();
+    /* arrowhead */
+    const ang = Math.atan2(midY-(midY+rise), x2-midX);
+    ctx.beginPath();
+    ctx.moveTo(x2, midY);
+    ctx.lineTo(x2-7*Math.cos(ang-0.4), midY-7*Math.sin(ang-0.4));
+    ctx.lineTo(x2-7*Math.cos(ang+0.4), midY-7*Math.sin(ang+0.4));
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+
+  /* Draw nodes */
+  nodes.forEach((nd, i) => {
+    ctx.save(); ctx.globalAlpha = nd.alpha;
+    const col = nd.color || 'blue';
+    /* data cell */
+    drawRect(ctx, nd.x, sy, Math.round(LL.nw*0.62), LL.nh, nd.val, col, 1, nd.highlight||false);
+    /* next cell */
+    drawRect(ctx, nd.x + Math.round(LL.nw*0.62), sy, Math.round(LL.nw*0.38), LL.nh, null, 'gray', 0.45, false);
+    lbl(ctx, nd.x + Math.round(LL.nw*0.81), sy + LL.nh/2, '→', 11, getC('gray').text);
+    /* index */
+    lbl(ctx, nd.x + Math.round(LL.nw*0.31), sy + LL.nh + 14, String(i), 10, '#555450');
+    ctx.restore();
+  });
+
+  lbl(ctx, W/2, sy + LL.nh + 30, 'data  |  next', 10, '#3a3a38');
+}
+
+function llGetX(count, i, W) {
+  const totalW = count*(LL.nw+LL.gap) - LL.gap;
+  const sx = (W-totalW)/2;
+  return sx + i*(LL.nw+LL.gap);
+}
+
+/* Build a "straight pointer chain" from data array */
+function llBaseNodes(data, W, highlightIdx=-1) {
+  return data.map((v,i) => ({
+    val: v,
+    x: llGetX(data.length, i, W),
+    alpha: 1,
+    color: 'blue',
+    highlight: i===highlightIdx,
+    pointerTo: i < data.length-1 ? i+1 : null,
+  }));
+}
+
+/* ---- TRAVERSE animation ---- */
+function llAnimate_traverse(W, H, ctx, data, upToIdx, onDone) {
+  let cur = 0;
+  function step() {
+    const nodes = llBaseNodes(data, W);
+    nodes[cur].highlight = true;
+    nodes[cur].color = 'amber';
+    llDrawNodes(ctx, W, H, nodes);
+    lbl(ctx, nodes[cur].x + LL.nw/2, 68 - 20, '▼', 12, '#f0a030');
+    if (cur < upToIdx) { cur++; llAnimId = setTimeout(step, 420); }
+    else { onDone(cur); }
+  }
+  step();
+}
+
+function llInsert() {
+  llCancelAnim();
+  const val = parseInt(document.getElementById('ll-val').value)||0;
+  const idx = Math.max(0, Math.min(parseInt(document.getElementById('ll-idx').value)||0, llData.length));
+  const s = sizeCanvas('ll-canvas',170); if (!s) return;
+  const { ctx, W, H } = s;
+
+  /* Phase 1: traverse */
+  setLog('ll-log', `Step 1 — traversing to find position ${idx}…`, true);
+  llAnimate_traverse(W, H, ctx, llData, Math.max(0,idx-1), () => {
+    /* Phase 2: ghost node appears above */
+    setLog('ll-log', `Step 2 — new node created with value ${val}.`, true);
+
+    const DURATION = 500;
+    let start = null;
+    const newNodeTargetX = llGetX(llData.length+1, idx, W);
+    const newNodeStartY  = 68 - 54;
+    const newNodeEndY    = 68;
+
+    function dropIn(now) {
+      if (!start) start = now;
+      const t = easeOut(Math.min((now-start)/DURATION, 1));
+
+      /* recompute base node positions for the expanded list (gap made) */
+      const expandedNodes = llData.map((v,i) => {
+        const targetI = i >= idx ? i+1 : i;
+        const curX    = llGetX(llData.length, i, W);
+        const tarX    = llGetX(llData.length+1, targetI, W);
+        return {
+          val: v, x: lerp(curX, tarX, t),
+          alpha: 1, color: 'blue', highlight: false,
+          pointerTo: i < llData.length-1 ? i+1 : null, /* will be adjusted */
+        };
+      });
+
+      /* Remap pointer targets to use new expanded positions */
+      const remapped = expandedNodes.map((nd,i) => {
+        const origI = i >= idx ? i : i; // same
+        const nextI = i < expandedNodes.length-1 ? i+1 : null;
+        return { ...nd, pointerTo: nextI };
+      });
+
+      /* Ghost */
+      const ghostY = lerp(newNodeStartY, newNodeEndY, t);
+      const ghostX = newNodeTargetX;
+
+      llDrawNodes(ctx, W, H, remapped);
+      /* draw ghost separately */
+      ctx.save(); ctx.globalAlpha = t;
+      drawRect(ctx, ghostX, ghostY, Math.round(LL.nw*0.62), LL.nh, val, 'teal', 1, true);
+      drawRect(ctx, ghostX + Math.round(LL.nw*0.62), ghostY, Math.round(LL.nw*0.38), LL.nh, null, 'gray', 0.45, false);
+      if (t > 0.5) {
+        /* show pointer snapping in */
+        const pAlpha = (t-0.5)*2;
+        ctx.globalAlpha = pAlpha;
+        lbl(ctx, ghostX + Math.round(LL.nw*0.81), ghostY + LL.nh/2, '→', 11, getC('gray').text);
+      }
+      ctx.restore();
+
+      if (t < 1) { llAnimId = requestAnimationFrame(dropIn); }
+      else {
+        setLog('ll-log', `Step 3 — pointers relinked. No elements shifted!`, true);
+        setTimeout(() => {
+          llData = [...llData.slice(0,idx), val, ...llData.slice(idx)];
+          const final = llBaseNodes(llData, W, idx);
+          llDrawNodes(ctx, W, H, final);
+          setLog('ll-log', `Done! Inserted ${val} at [${idx}]. Only 2 pointer updates — O(1) once found.`);
+          llAnimId = null;
+        }, 500);
+      }
+    }
+    llAnimId = requestAnimationFrame(dropIn);
+  });
+}
+
+function llRemove() {
+  llCancelAnim();
+  const idx = Math.max(0, Math.min(parseInt(document.getElementById('ll-idx').value)||0, llData.length-1));
+  const removed = llData[idx];
+  const s = sizeCanvas('ll-canvas',170); if (!s) return;
+  const { ctx, W, H } = s;
+
+  setLog('ll-log', `Step 1 — traversing to node [${idx}]…`, true);
+  llAnimate_traverse(W, H, ctx, llData, idx, () => {
+    setLog('ll-log', `Step 2 — marking node [${idx}] (value ${removed}) for removal…`, true);
+    setTimeout(() => {
+      /* Phase 3: show bypass arc, fade node */
+      const DURATION = 700;
+      let start = null;
+      const bypassSrcIdx  = Math.max(0, idx-1);
+      const bypassDstIdx  = Math.min(llData.length-1, idx+1);
+
+      function bypassAnim(now) {
+        if (!start) start = now;
+        const t = easeOut(Math.min((now-start)/DURATION, 1));
+
+        const nodes = llBaseNodes(llData, W);
+        /* fade out removed node */
+        nodes[idx].alpha = 1 - t;
+        nodes[idx].color = 'coral';
+        /* bypass arrow */
+        const bFrom = idx > 0 ? nodes[bypassSrcIdx] : null;
+        const bTo   = idx < llData.length-1 ? nodes[bypassDstIdx] : null;
+
+        llDrawNodes(ctx, W, H, nodes, bFrom, bTo, t);
+        if (t < 1) { llAnimId = requestAnimationFrame(bypassAnim); }
+        else {
+          /* Phase 4: slide remaining nodes together */
+          const remaining = llData.filter((_,i)=>i!==idx);
+          let start2 = null;
+          function slideIn(now2) {
+            if (!start2) start2 = now2;
+            const t2 = easeOut(Math.min((now2-start2)/600, 1));
+            const slideNodes = remaining.map((v,i) => {
+              const srcI = i >= idx ? i+1 : i;
+              const srcX = llGetX(llData.length, srcI, W);
+              const dstX = llGetX(remaining.length, i, W);
+              return { val:v, x:lerp(srcX,dstX,t2), alpha:1, color:'blue', highlight:false,
+                pointerTo: i < remaining.length-1 ? i+1 : null };
+            });
+            llDrawNodes(ctx, W, H, slideNodes);
+            if (t2 < 1) { llAnimId = requestAnimationFrame(slideIn); }
+            else {
+              llData = remaining;
+              llDrawNodes(ctx, W, H, llBaseNodes(llData, W));
+              setLog('ll-log', `Removed ${removed}. Zero shifting — only 1 pointer updated.`);
+              llAnimId = null;
+            }
+          }
+          setLog('ll-log', `Step 3 — bypass pointer set. Removing node…`, true);
+          llAnimId = requestAnimationFrame(slideIn);
+        }
+      }
+      llAnimId = requestAnimationFrame(bypassAnim);
+    }, 500);
+  });
+}
+
+function llReset() {
+  llCancelAnim();
+  llData=[10,5,17,8];
+  const s = sizeCanvas('ll-canvas',170); if (!s) return;
+  llDrawNodes(s.ctx, s.W, s.H, llBaseNodes(llData, s.W));
+  setLog('ll-log','No shifting — insert/remove only updates pointers.');
+}
+function llInit() { llReset(); }
+
+/* ═══════════════════════════════════════════════
+   BINARY TREE — step-through
+═══════════════════════════════════════════════ */
+class BTNode { constructor(v){this.val=v;this.left=null;this.right=null;} }
+let btRoot=null, btHi=[], btSteps=[], btStepIdx=0, btAnimating=false;
+
+function btInsertNode(root,val){
+  if(!root) return new BTNode(val);
+  if(val<root.val) root.left=btInsertNode(root.left,val);
+  else if(val>root.val) root.right=btInsertNode(root.right,val);
+  return root;
+}
+function btPositions(node,x,y,dx){
+  if(!node) return {};
+  return { [node.val]:{x,y},
+    ...btPositions(node.left,x-dx,y+62,dx*0.52),
+    ...btPositions(node.right,x+dx,y+62,dx*0.52) };
+}
+function btDraw(){
+  const s=sizeCanvas('bt-canvas',240); if(!s) return;
+  const {ctx,W,H}=s; ctx.clearRect(-1,-1,W+2,H+2);
+  if(!btRoot) return;
+  const pos=btPositions(btRoot,W/2,30,W/4.8);
+  function edges(n){ if(!n) return;
+    const p=pos[n.val];
+    if(n.left){const q=pos[n.left.val]; arrowLine(ctx,p.x,p.y+18,q.x,q.y-18,'rgba(255,255,255,0.12)');}
+    if(n.right){const q=pos[n.right.val]; arrowLine(ctx,p.x,p.y+18,q.x,q.y-18,'rgba(255,255,255,0.12)');}
+    edges(n.left); edges(n.right);
+  }
+  edges(btRoot);
+  function nodes(n){ if(!n) return;
+    const p=pos[n.val], hi=btHi.includes(n.val);
+    drawCircle(ctx,p.x,p.y,18,n.val,n===btRoot?'coral':hi?'amber':'teal',hi);
+    if(n===btRoot) lbl(ctx,p.x+28,p.y-8,'root',9,'#f06050');
+    nodes(n.left); nodes(n.right);
+  }
+  nodes(btRoot);
+}
+function btBuildSteps(mode, val){
+  const steps=[];
+  let path=[], cur=btRoot;
+  while(cur){
+    path.push(cur.val);
+    if(val===cur.val) break;
+    if(val<cur.val) cur=cur.left; else cur=cur.right;
+  }
+  path.forEach((v,i)=>{
+    const dir = i+1<path.length ? (path[i+1]<v?'← go left':'→ go right') : (mode==='search'?(v===val?'✓ found':'✗ not found'):'✓ insert here');
+    steps.push({ hi:[v], msg:`[${i+1}/${path.length}] Visiting ${v}. ${val}<${v}?${val<v?' Yes':' No'} — ${dir}` });
+  });
+  if(mode==='insert'){
+    steps.push({ hi:[val], msg:`Inserting ${val}. Path: ${[...path,val].join(' → ')}. O(h) time.`, doInsert:val });
+  }
+  return steps;
+}
+function btApplyStep(){
+  if(!btSteps.length) return;
+  const step = btSteps[btStepIdx];
+  btHi = step.hi||[];
+  if(step.doInsert) btRoot=btInsertNode(btRoot,step.doInsert);
+  btDraw();
+  setLog('bt-log', step.msg, true);
+  setBtnDisabled('bt-prev', btStepIdx===0);
+  setBtnDisabled('bt-next', btStepIdx===btSteps.length-1);
+}
+function btPrepare(mode){
+  const val=parseInt(document.getElementById('bt-val').value)||0;
+  btSteps=btBuildSteps(mode, val);
+  btStepIdx=0;
+  btHi=[];
+  if(mode==='insert'){
+    /* reset to original so insert happens on step */
+    const orig=[...btSteps.filter(s=>!s.doInsert).map(s=>s.hi[0])];
+  }
+  btApplyStep();
+}
+function btNext(){ if(btStepIdx<btSteps.length-1){ btStepIdx++; btApplyStep(); } }
+function btPrev(){ if(btStepIdx>0){ btStepIdx--; if(btSteps[btStepIdx].doInsert){ btRoot=null;[20,12,23,11,18,21,30].forEach(v=>{btRoot=btInsertNode(btRoot,v);}); } btApplyStep(); } }
+function btReset(){
+  btRoot=null; btHi=[]; btSteps=[]; btStepIdx=0;
+  [20,12,23,11,18,21,30].forEach(v=>{btRoot=btInsertNode(btRoot,v);});
+  btDraw();
+  setBtnDisabled('bt-prev',true); setBtnDisabled('bt-next',true);
+  setLog('bt-log','Enter a value, then press Insert or Search to step through the traversal.');
+}
+function btInit(){ btReset(); }
+
+/* ═══════════════════════════════════════════════
+   HASH TABLE
+═══════════════════════════════════════════════ */
+let htData={0:[40],3:[53,363],6:[46,16],8:[218]}, htHi=-1;
+function htHash(v){ return((v%10)+10)%10; }
+function htDraw(){
+  const s=sizeCanvas('ht-canvas',275); if(!s) return;
+  const {ctx,W}=s; ctx.clearRect(-1,-1,W+2,277);
+  const bw=44,bh=22,gap=3,sx=44,sy=12;
+  lbl(ctx,sx+14,sy-4,'idx',9,'#555450');
+  lbl(ctx,sx+62,sy-4,'bucket',9,'#555450');
+  for(let i=0;i<10;i++){
+    const y=sy+i*(bh+gap), hi=i===htHi;
+    drawRect(ctx,sx,y,28,bh,i,'gray',0.8,hi);
+    drawRect(ctx,sx+32,y,bw,bh,null,'gray',0.25,false,4);
+    lbl(ctx,sx+32+bw/2,y+bh/2,'—',10,'#3a3a38');
+    const chain=htData[i]||[];
+    chain.forEach((v,j)=>{
+      const cx=sx+32+bw+10+j*(bw+20);
+      drawRect(ctx,cx,y,bw,bh,v,hi?'amber':'blue',1,hi);
+      if(j===0) arrowLine(ctx,sx+32+bw,y+bh/2,cx-2,y+bh/2,hi?'rgba(240,160,48,0.5)':'rgba(79,142,247,0.4)');
+      if(j<chain.length-1) arrowLine(ctx,cx+bw,y+bh/2,cx+bw+18,y+bh/2,'rgba(79,142,247,0.4)');
+    });
+    if(!chain.length) lbl(ctx,sx+32+bw/2,y+bh/2,'empty',9,'#3a3a38');
+  }
+}
+function htInsert(){
+  const val=parseInt(document.getElementById('ht-val').value)||0;
+  const bucket=htHash(val);
+  setLog('ht-log',`hash(${val}) = ${val} % 10 = ${bucket} → inserting into bucket ${bucket}…`,true);
+  htHi=bucket; htDraw();
+  setTimeout(()=>{
+    if(!htData[bucket]) htData[bucket]=[];
+    if(!htData[bucket].includes(val)) htData[bucket].push(val);
+    htDraw();
+    setLog('ht-log',`Inserted ${val} in bucket ${bucket}.${(htData[bucket]||[]).length>1?' Chained!':''} O(1) avg.`);
+    setTimeout(()=>{htHi=-1;htDraw();},900);
+  },700);
+}
+function htSearch(){
+  const val=parseInt(document.getElementById('ht-val').value)||0;
+  const bucket=htHash(val);
+  htHi=bucket; htDraw();
+  const found=!!(htData[bucket]&&htData[bucket].includes(val));
+  setLog('ht-log',`hash(${val}) = ${bucket} → ${found?'Found ✓':'Not found ✗'} in bucket ${bucket}.`,found);
+  setTimeout(()=>{htHi=-1;htDraw();},900);
+}
+function htRemove(){
+  const val=parseInt(document.getElementById('ht-val').value)||0;
+  const bucket=htHash(val);
+  htHi=bucket; htDraw();
+  const chain=htData[bucket]||[], idx=chain.indexOf(val);
+  if(idx>=0){chain.splice(idx,1); if(!chain.length) delete htData[bucket];}
+  setTimeout(()=>{htDraw(); setLog('ht-log',`Removed ${val} from bucket ${bucket}.`); htHi=-1; htDraw();},700);
+}
+function htReset(){
+  htData={0:[40],3:[53,363],6:[46,16],8:[218]}; htHi=-1; htDraw();
+  setLog('ht-log','Hash function: key % 10. Try inserting 13, 23, 53 to see chaining.');
+}
+function htInit(){ htDraw(); }
+
+/* ═══════════════════════════════════════════════
+   HEAP — step-through
+═══════════════════════════════════════════════ */
+let hpData=[57,42,19,13,6,7,15], hpHi=[];
+let hpSteps=[], hpStepIdx=0, hpBaseData=[];
+
+function hpPositions(n,W){
+  const pos={};
+  for(let i=0;i<n;i++){
+    const d=Math.floor(Math.log2(i+1));
+    const r=i-(Math.pow(2,d)-1), rc=Math.pow(2,d);
+    pos[i]={x:40+(W-80)*(r+0.5)/rc, y:26+d*56};
+  }
+  return pos;
+}
+function hpDraw(){
+  const s=sizeCanvas('hp-canvas',240); if(!s) return;
+  const {ctx,W,H}=s; ctx.clearRect(-1,-1,W+2,H+2);
+  if(!hpData.length) return;
+  const pos=hpPositions(hpData.length,W);
+  for(let i=0;i<hpData.length;i++){
+    const l=2*i+1,r=2*i+2,p=pos[i];
+    if(l<hpData.length){const q=pos[l]; arrowLine(ctx,p.x,p.y+18,q.x,q.y-18,'rgba(255,255,255,0.1)');}
+    if(r<hpData.length){const q=pos[r]; arrowLine(ctx,p.x,p.y+18,q.x,q.y-18,'rgba(255,255,255,0.1)');}
+  }
+  for(let i=0;i<hpData.length;i++){
+    const p=pos[i],hi=hpHi.includes(i);
+    drawCircle(ctx,p.x,p.y,18,hpData[i],i===0?'coral':hi?'amber':'purple',hi);
+    if(i===0) lbl(ctx,p.x+28,p.y-8,'max',9,'#f06050');
+  }
+  const arrY=H-22,bw=32;
+  const tw=hpData.length*(bw+3)-3, startX=(W-tw)/2;
+  lbl(ctx,W/2,arrY-14,'array layout',9,'#3a3a38');
+  hpData.forEach((v,i)=>{
+    drawRect(ctx,startX+i*(bw+3),arrY-10,bw,18,v,hpHi.includes(i)?'amber':'gray',0.8,hpHi.includes(i),3);
+  });
+}
+
+function hpBuildInsertSteps(val){
+  const d=[...hpData,val]; const steps=[];
+  let i=d.length-1;
+  steps.push({data:[...d], hi:[i], msg:`Step 1 — Drop ${val} at the bottom (index ${i}). We always add to the end first to keep the tree's shape intact. Now check if the rule holds.`});
+  while(i>0){
+    const parent=Math.floor((i-1)/2);
+    if(d[i]>d[parent]){
+      steps.push({data:[...d], hi:[i,parent], msg:`${d[i]} > its parent ${d[parent]} — rule broken! A parent must always be bigger than its children. Swap them.`});
+      [d[i],d[parent]]=[d[parent],d[i]]; i=parent;
+      steps.push({data:[...d], hi:[i], msg:`Swapped. ${d[i]} bubbled up to index ${i}. Keep checking — is it bigger than its new parent?`});
+    } else {
+      steps.push({data:[...d], hi:[i,parent], msg:`${d[i]} ≤ its parent ${d[parent]} — rule holds here. No swap needed. ${val} has found its correct position.`});
+      break;
+    }
+  }
+  if(i===0) steps.push({data:[...d], hi:[0], msg:`${d[0]} reached the root — it's the biggest value in the whole heap. Done! Max = ${d[0]}.`});
+  return steps;
+}
+function hpBuildExtractSteps(){
+  if(!hpData.length) return [];
+  const d=[...hpData]; const steps=[];
+  const max=d[0];
+  steps.push({data:[...d],hi:[0],msg:`Step 1 — The max (${max}) is always at the root. Take it out. But now there's a hole at the top — what fills it?`});
+  const last=d[d.length-1]; d[0]=d.pop();
+  steps.push({data:[...d],hi:[0],msg:`Step 2 — Grab the very last node (${last}) and drop it at the root. Why the last? It keeps the tree complete (filled left-to-right). But ${last} is probably too small to be root — bubble it down.`});
+  let i=0;
+  while(true){
+    const l=2*i+1,r=2*i+2; let largest=i;
+    if(l<d.length&&d[l]>d[largest]) largest=l;
+    if(r<d.length&&d[r]>d[largest]) largest=r;
+    const childDesc = [l,r].filter(x=>x<d.length).map(x=>`${d[x]}`).join(' and ');
+    if(largest!==i){
+      steps.push({data:[...d],hi:[i,l,r].filter(x=>x<d.length),msg:`${d[i]} < its children (${childDesc}). Rule broken! Always swap with the BIGGER child — otherwise the smaller child would become parent of a larger sibling, breaking the rule immediately.`});
+      [d[i],d[largest]]=[d[largest],d[i]]; i=largest;
+      steps.push({data:[...d],hi:[i],msg:`Swapped. ${d[i]} sank down to index ${i}. Keep checking — does it still have children to compare against?`});
+    } else {
+      const desc = d.length>1 ? `children (${childDesc || 'none'})` : 'no children';
+      steps.push({data:[...d],hi:[i],msg:`${d[i]} ≥ its ${desc}. Rule holds. Bubble-down complete! New max = ${d[0]} sitting at the root.`});
+      break;
+    }
+  }
+  return steps;
+}
+function hpApplyStep(){
+  if(!hpSteps.length) return;
+  const step=hpSteps[hpStepIdx];
+  hpData=[...step.data]; hpHi=step.hi||[];
+  hpDraw();
+  setLog('hp-log',`[${hpStepIdx+1}/${hpSteps.length}] ${step.msg}`,true);
+  setBtnDisabled('hp-prev',hpStepIdx===0);
+  setBtnDisabled('hp-next',hpStepIdx===hpSteps.length-1);
+}
+function hpInsert(){
+  const val=parseInt(document.getElementById('hp-val').value)||0;
+  hpSteps=hpBuildInsertSteps(val); hpStepIdx=0;
+  hpApplyStep();
+}
+function hpExtractMax(){
+  hpSteps=hpBuildExtractSteps(); hpStepIdx=0;
+  hpApplyStep();
+}
+function hpNext(){ if(hpStepIdx<hpSteps.length-1){hpStepIdx++;hpApplyStep();} }
+function hpPrev(){ if(hpStepIdx>0){hpStepIdx--;hpApplyStep();} }
+function hpReset(){
+  hpData=[57,42,19,13,6,7,15]; hpHi=[]; hpSteps=[]; hpStepIdx=0;
+  hpDraw();
+  setBtnDisabled('hp-prev',true); setBtnDisabled('hp-next',true);
+  setLog('hp-log','Press Insert to see bubble-up, or Extract Max to see the remove + bubble-down process.');
+}
+function hpInit(){ hpReset(); }
+
+/* ═══════════════════════════════════════════════
+   GRAPH — step-through
+═══════════════════════════════════════════════ */
+const gVerts={A:{rx:.50,ry:.10},B:{rx:.18,ry:.38},C:{rx:.82,ry:.38},D:{rx:.10,ry:.80},E:{rx:.50,ry:.72},F:{rx:.85,ry:.78}};
+const gEdges=[['A','B'],['A','C'],['B','C'],['B','D'],['B','E'],['C','E'],['C','F'],['E','F']];
+let gSteps=[], gStepIdx=0;
+
+function gPos(W,H){ const res={},pad=40; Object.entries(gVerts).forEach(([k,v])=>{res[k]={x:pad+v.rx*(W-pad*2),y:14+v.ry*(H-28)};}); return res; }
+
+function graphDraw(visitedMap={}, target=null, found=false){
+  const s=sizeCanvas('graph-canvas',240); if(!s) return;
+  const {ctx,W,H}=s; ctx.clearRect(-1,-1,W+2,H+2);
+  const pos=gPos(W,H);
+  gEdges.forEach(([a,b])=>{
+    const p=pos[a],q=pos[b], both=visitedMap[a]&&visitedMap[b];
+    ctx.save(); ctx.strokeStyle=both?'rgba(79,142,247,0.5)':'rgba(255,255,255,0.08)';
+    ctx.lineWidth=both?1.5:.8;
+    ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(q.x,q.y); ctx.stroke(); ctx.restore();
+  });
+  Object.entries(pos).forEach(([k,p])=>{
+    const vis=!!visitedMap[k], active=visitedMap[k]==='active';
+    const isTarget=k===target, isFound=isTarget&&found;
+    let color = 'gray';
+    if(isFound)       color='green';
+    else if(active)   color='amber';
+    else if(isTarget) color='teal';
+    else if(vis)      color='blue';
+    drawCircle(ctx,p.x,p.y,20,k,color,active||isFound);
+    if(isTarget&&!vis) lbl(ctx,p.x+28,p.y+14,'target',9,'#3ec9a0');
+    if(vis&&!active) lbl(ctx,p.x+28,p.y-14,`#${typeof visitedMap[k]==='number'?visitedMap[k]:'?'}`,10,'#f0a030');
+  });
+}
+
+function gBuildBFSSteps(target){
+  const adj={}; Object.keys(gVerts).forEach(v=>{adj[v]=[];}); gEdges.forEach(([a,b])=>{adj[a].push(b);adj[b].push(a);});
+  const steps=[]; let order=0; const visited=new Set(['A']); const queue=['A']; const vm={};
+  steps.push({vm:{...vm},active:'A',target,found:false,msg:`Searching for ${target}. Start at A, add to queue. BFS explores level by level — closest nodes first.`});
+  while(queue.length){
+    const v=queue.shift(); vm[v]=++order;
+    if(v===target){
+      steps.push({vm:{...vm},active:v,target,found:true,msg:`Found ${target}! Visited ${order} node(s) to get here. BFS guarantees this is the shortest path from A.`});
+      return steps;
+    }
+    const newNeighbors=adj[v].filter(n=>!visited.has(n));
+    newNeighbors.forEach(n=>{visited.add(n);queue.push(n);});
+    steps.push({vm:{...vm},active:v,target,found:false,msg:`Visit ${v} (#${order}) — not ${target}. Enqueue neighbors: [${newNeighbors.join(', ')||'none'}]. Queue: [${queue.join(', ')||'empty'}]`});
+  }
+  steps.push({vm:{...vm},active:null,target,found:false,msg:`${target} not found in graph. All ${order} nodes visited.`});
+  return steps;
+}
+function gBuildDFSSteps(target){
+  const fullAdj={};
+  Object.keys({A:1,B:1,C:1,D:1,E:1,F:1}).forEach(v=>{fullAdj[v]=[];});
+  [['A','B'],['A','C'],['B','C'],['B','D'],['B','E'],['C','E'],['C','F'],['E','F']].forEach(([a,b])=>{
+    fullAdj[a].push(b); fullAdj[b].push(a);
+  });
+  const visitOrder=['A','B','D','E','F','C'];
+  const parentOf={A:null,B:'A',D:'B',E:'B',F:'E',C:'A'};
+  const steps=[]; let order=0; const visited=new Set(); const vm={};
+  steps.push({vm:{...vm},active:null,target,found:false,msg:"Searching for "+target+". DFS from A: pick first neighbor and dive deep before trying others."});
+  let foundTarget=false;
+  function dfs(v){
+    if(foundTarget) return;
+    visited.add(v); vm[v]=++order;
+    if(v===target){
+      foundTarget=true;
+      steps.push({vm:{...vm},active:v,target,found:true,msg:"Found "+target+"! Visited "+order+" node(s). DFS doesn't guarantee shortest path — it just dives until it hits the target or a dead end."});
+      return;
+    }
+    const unvisited=fullAdj[v].filter(n=>!visited.has(n));
+    if(unvisited.length===0){
+      const back=parentOf[v]?" Backtrack to "+parentOf[v]+".":"";
+      steps.push({vm:{...vm},active:v,target,found:false,msg:"Visit "+v+" (#"+order+") — not "+target+". Dead end!"+back});
+    } else {
+      const nextDeep=unvisited.find(n=>visitOrder.indexOf(n)===visitOrder.indexOf(v)+1)||unvisited[0];
+      const waiting=unvisited.filter(n=>n!==nextDeep);
+      const waitMsg=waiting.length>0?" ("+waiting.join(', ')+" waits)":"";
+      steps.push({vm:{...vm},active:v,target,found:false,msg:"Visit "+v+" (#"+order+") — not "+target+". Dive into "+nextDeep+waitMsg+"."});
+    }
+    for(const n of visitOrder){
+      if(!visited.has(n)&&fullAdj[v].includes(n)){
+        dfs(n);
+        if(foundTarget) return;
+        const remaining=fullAdj[v].filter(x=>!visited.has(x));
+        if(remaining.length>0){
+          steps.push({vm:{...vm},active:v,target,found:false,msg:"Back at "+v+". Try next: "+remaining[0]+"."});
+        }
+      }
+    }
+  }
+  dfs('A');
+  if(!foundTarget){
+    steps.push({vm:{...vm},active:null,target,found:false,msg:target+" not found. All "+order+" nodes visited."});
+  }
+  return steps;
+}
+function gApplyStep(){
+  if(!gSteps.length) return;
+  const step=gSteps[gStepIdx];
+  const vm={...step.vm};
+  if(step.active) vm[step.active]='active';
+  graphDraw(vm, step.target||null, step.found||false);
+  setLog('graph-log',`[${gStepIdx+1}/${gSteps.length}] ${step.msg}`,true);
+  setBtnDisabled('g-prev',gStepIdx===0);
+  setBtnDisabled('g-next',gStepIdx===gSteps.length-1);
+}
+function graphBFS(){ const t=(document.getElementById('g-target').value||'F').toUpperCase(); gSteps=gBuildBFSSteps(t); gStepIdx=0; gApplyStep(); }
+function graphDFS(){ const t=(document.getElementById('g-target').value||'F').toUpperCase(); gSteps=gBuildDFSSteps(t); gStepIdx=0; gApplyStep(); }
+function gNext(){ if(gStepIdx<gSteps.length-1){gStepIdx++;gApplyStep();} }
+function gPrev(){ if(gStepIdx>0){gStepIdx--;gApplyStep();} }
+function graphReset(){
+  gSteps=[]; gStepIdx=0; graphDraw({},null,false);
+  setBtnDisabled('g-prev',true); setBtnDisabled('g-next',true);
+  setLog('graph-log','Enter a target node (A-F), then press Build BFS or Build DFS to search for it.');
+}
+function graphInit(){ graphDraw({},null,false); }
+
+/* ═══════════════════════════════════════════════
+   SECTIONS DEFINITION
+═══════════════════════════════════════════════ */
+const SECTIONS = [
+  {
+    id:'record', label:'Record', complexity:'O(1) access',
+    badge:'named fields · fixed schema',
+    desc:'Groups named fields — like a struct, a row in a database, or a JS object. Each field is directly accessible by name in O(1) time.',
+    chips:[{label:'Access',val:'O(1)'},{label:'Space',val:'O(n)'}],
+    callout:'<strong>Best for:</strong> representing a single entity with a fixed set of attributes (a user, an employee, a product).',
+    controls:`<span class="ctrl-label">highlight:</span>
+      <button class="ctrl-btn primary" onclick="recHighlight('firstName')">firstName</button>
+      <button class="ctrl-btn primary" onclick="recHighlight('lastName')">lastName</button>
+      <button class="ctrl-btn primary" onclick="recHighlight('title')">title</button>
+      <button class="ctrl-btn primary" onclick="recHighlight('salary')">salary</button>
+      <div class="ctrl-sep"></div>
+      <button class="ctrl-btn" onclick="recReset()">Reset</button>`,
+    canvas:'rec-canvas', canvasH:180,
+    log:'rec-log', logDefault:'Click a field button to access it directly by name.',
+    init: recInit => recDraw()
+  },
+  {
+    id:'array', label:'Array', complexity:'O(1) access · O(n) insert',
+    badge:'ordered · indexed · contiguous memory',
+    desc:'Elements stored in contiguous memory, accessible by positional index in O(1). The catch: inserting or removing from the middle requires smoothly shifting every element after that position.',
+    chips:[{label:'Access',val:'O(1)'},{label:'Insert/Remove (middle)',val:'O(n)'},{label:'Insert (end)',val:'O(1)'}],
+    callout:'<strong>Shifting is the cost:</strong> inserting at index 0 shifts every single element. That\'s what makes linked lists attractive for frequent middle-insertions.',
+    controls:`<span class="ctrl-label">value</span>
+      <input class="ctrl-input" id="arr-val" type="number" value="42" placeholder="val">
+      <span class="ctrl-label">at index</span>
+      <input class="ctrl-input" id="arr-idx" type="number" value="2" placeholder="idx">
+      <button class="ctrl-btn primary" onclick="arrInsert()">Insert</button>
+      <button class="ctrl-btn primary" onclick="arrRemove()">Remove</button>
+      <div class="ctrl-sep"></div>
+      <button class="ctrl-btn" onclick="arrReset()">Reset</button>`,
+    canvas:'arr-canvas', canvasH:150,
+    log:'arr-log', logDefault:'Insert or remove an element and watch the smooth shifting.',
+    init: arrInit
+  },
+  {
+    id:'linkedlist', label:'Linked list', complexity:'O(n) traverse · O(1) insert',
+    badge:'ordered · pointer-linked · no shifting',
+    desc:'Nodes scattered in memory, each holding data and a pointer to the next. No shifting on insert/remove — just relink the pointers. Watch the elements glide into place.',
+    chips:[{label:'Insert/Remove',val:'O(1)*'},{label:'Access by index',val:'O(n)'},{label:'* after traversal',val:''}],
+    callout:'<strong>vs. Array:</strong> insertion into a linked list never shifts — it only updates 2 pointers, regardless of list size. But you can\'t jump to index 4 in O(1).',
+    controls:`<span class="ctrl-label">value</span>
+      <input class="ctrl-input" id="ll-val" type="number" value="99" placeholder="val">
+      <span class="ctrl-label">at index</span>
+      <input class="ctrl-input" id="ll-idx" type="number" value="2" placeholder="idx">
+      <button class="ctrl-btn primary" onclick="llInsert()">Insert</button>
+      <button class="ctrl-btn primary" onclick="llRemove()">Remove</button>
+      <div class="ctrl-sep"></div>
+      <button class="ctrl-btn" onclick="llReset()">Reset</button>`,
+    canvas:'ll-canvas', canvasH:170,
+    log:'ll-log', logDefault:'No shifting — insert/remove only updates pointers.',
+    init: llInit
+  },
+  {
+    id:'bst', label:'Binary tree', complexity:'O(h) search · insert',
+    badge:'hierarchical · at most 2 children · BST',
+    desc:'Each node has up to a left and right child (BST: left < parent < right). Press Insert or Search, then step through each comparison one at a time.',
+    chips:[{label:'Search/Insert',val:'O(h)'},{label:'h = log n (balanced)',val:''},{label:'h = n (worst case)',val:''}],
+    callout:'<strong>BST property:</strong> at each node, all values in the left subtree are smaller, all in the right are larger. This halves the search space at every step.',
+    controls:`<span class="ctrl-label">value</span>
+      <input class="ctrl-input" id="bt-val" type="number" value="15" placeholder="val">
+      <button class="ctrl-btn primary" onclick="btPrepare('insert')">Insert</button>
+      <button class="ctrl-btn primary" onclick="btPrepare('search')">Search</button>
+      <div class="ctrl-sep"></div>
+      <button class="ctrl-btn step-btn" id="bt-prev" onclick="btPrev()" disabled>← Prev</button>
+      <button class="ctrl-btn step-btn" id="bt-next" onclick="btNext()" disabled>Next →</button>
+      <div class="ctrl-sep"></div>
+      <button class="ctrl-btn" onclick="btReset()">Reset</button>`,
+    canvas:'bt-canvas', canvasH:240,
+    log:'bt-log', logDefault:'Enter a value, then press Insert or Search to step through.',
+    init: btInit
+  },
+  {
+    id:'hashtable', label:'Hash table', complexity:'O(1) avg insert/lookup',
+    badge:'unordered · hash function · chaining',
+    desc:'A hash function maps each key to a bucket index. Average O(1) for insert, delete, and lookup. Collisions (multiple keys → same bucket) are handled here by chaining.',
+    chips:[{label:'Insert/Search/Delete',val:'O(1) avg'},{label:'Worst case (all collide)',val:'O(n)'},{label:'Hash fn',val:'key % 10'}],
+    callout:'<strong>Chaining:</strong> when two keys hash to the same bucket, they form a mini linked list. Try inserting 53, 363, and 13 — they all land in bucket 3.',
+    controls:`<span class="ctrl-label">key</span>
+      <input class="ctrl-input" id="ht-val" type="number" value="53" placeholder="key">
+      <button class="ctrl-btn primary" onclick="htInsert()">Insert</button>
+      <button class="ctrl-btn primary" onclick="htSearch()">Search</button>
+      <button class="ctrl-btn primary" onclick="htRemove()">Remove</button>
+      <div class="ctrl-sep"></div>
+      <button class="ctrl-btn" onclick="htReset()">Reset</button>`,
+    canvas:'ht-canvas', canvasH:275,
+    log:'ht-log', logDefault:'Hash fn: key % 10. Insert 13, 23, 53 to see chaining.',
+    init: htInit
+  },
+  {
+    id:'heap', label:'Max-heap', complexity:'O(log n) insert · O(1) max',
+    badge:'complete binary tree · parent ≥ children',
+    desc:'Every parent must be bigger than its children — always. This forces the maximum to the root. Insert bubbles up; Extract Max grabs the root, plugs the hole with the last node, then bubbles down.',
+    chips:[{label:'Get max',val:'O(1)'},{label:'Insert (bubble up)',val:'O(log n)'},{label:'Extract max (bubble down)',val:'O(log n)'}],
+    callout:'<strong>Remove trick:</strong> when extracting the max, replace the root with the very last node in the tree — this keeps the shape valid. Then bubble-down fixes the ordering. Always swap with the <em>bigger</em> child, or you would immediately break the rule with its sibling.',
+    controls:`<span class="ctrl-label">value</span>
+      <input class="ctrl-input" id="hp-val" type="number" value="60" placeholder="val">
+      <button class="ctrl-btn primary" onclick="hpInsert()">Insert</button>
+      <button class="ctrl-btn primary" onclick="hpExtractMax()">Extract max</button>
+      <div class="ctrl-sep"></div>
+      <button class="ctrl-btn step-btn" id="hp-prev" onclick="hpPrev()" disabled>← Prev</button>
+      <button class="ctrl-btn step-btn" id="hp-next" onclick="hpNext()" disabled>Next →</button>
+      <div class="ctrl-sep"></div>
+      <button class="ctrl-btn" onclick="hpReset()">Reset</button>`,
+    canvas:'hp-canvas', canvasH:240,
+    log:'hp-log', logDefault:'Press Insert to see bubble-up, or Extract Max to see the remove + bubble-down process. Step through each swap.',
+    init: hpInit
+  },
+  {
+    id:'graph', label:'Graph', complexity:'BFS/DFS: O(V+E)',
+    badge:'vertices · edges · BFS · DFS',
+    desc:'Vertices connected by edges. Pick a target node, then run BFS or DFS to search for it. Watch how differently they find the same node — BFS spreads level-by-level, DFS dives deep first.',
+    chips:[{label:'BFS/DFS',val:'O(V+E)'},{label:'BFS = shortest path',val:''},{label:'DFS = deep first',val:''}],
+    callout:'<strong>Key difference:</strong> BFS always finds the shortest path to the target (fewest hops). DFS gets there too but may take a longer route — it commits to one deep path before trying others.',
+    controls:`<span class="ctrl-label">search for</span>
+      <input class="ctrl-input" id="g-target" type="text" value="F" maxlength="1" style="width:44px;text-align:center;text-transform:uppercase" oninput="this.value=this.value.toUpperCase()">
+      <button class="ctrl-btn primary" onclick="graphBFS()">Build BFS</button>
+      <button class="ctrl-btn primary" onclick="graphDFS()">Build DFS</button>
+      <div class="ctrl-sep"></div>
+      <button class="ctrl-btn step-btn" id="g-prev" onclick="gPrev()" disabled>← Prev</button>
+      <button class="ctrl-btn step-btn" id="g-next" onclick="gNext()" disabled>Next →</button>
+      <div class="ctrl-sep"></div>
+      <button class="ctrl-btn" onclick="graphReset()">Reset</button>`,
+    canvas:'graph-canvas', canvasH:240,
+    log:'graph-log', logDefault:'Enter a target node (A–F), then press Build BFS or Build DFS. The teal node is your target.',
+    init: graphInit
+  },
+];
+
+/* ═══════════════════════════════════════════════
+   BUILD DOM
+═══════════════════════════════════════════════ */
+let currentId = 'array';
+
+function switchTo(id) {
+  currentId = id;
+  document.querySelectorAll('.nav-item').forEach(el=>el.classList.toggle('active',el.dataset.id===id));
+  document.querySelectorAll('.panel').forEach(el=>el.classList.toggle('active',el.id==='panel-'+id));
+  const sec = SECTIONS.find(s=>s.id===id);
+  if (sec) setTimeout(()=>{ sec.init(); setLog(sec.log,sec.logDefault); }, 30);
+}
+
+const navEl = document.getElementById('nav-items');
+const panelsEl = document.getElementById('panels');
+
+SECTIONS.forEach(s => {
+  const ni = document.createElement('div');
+  ni.className = 'nav-item'+(s.id===currentId?' active':'');
+  ni.dataset.id = s.id;
+  ni.innerHTML = `<span class="nav-dot"></span>${s.label}<span class="nav-complexity">${s.complexity.split('·')[0].trim()}</span>`;
+  ni.onclick = ()=>switchTo(s.id);
+  navEl.appendChild(ni);
+
+  const chips = s.chips.map(c=>`<div class="chip">${c.label}${c.val?`: <span>${c.val}</span>`:''}</div>`).join('');
+  const p = document.createElement('div');
+  p.className = 'panel'+(s.id===currentId?' active':'');
+  p.id = 'panel-'+s.id;
+  p.innerHTML = `
+    <div class="panel-header">
+      <div class="panel-title-row"><h2 class="panel-title">${s.label}</h2><span class="panel-badge">${s.badge}</span></div>
+      <p class="panel-desc">${s.desc}</p>
+      <div class="complexity-row">${chips}</div>
+    </div>
+    <div class="controls">${s.controls}</div>
+    <div class="canvas-card"><canvas id="${s.canvas}"></canvas></div>
+    <div class="log" id="${s.log}">${s.logDefault}</div>
+    <div class="callout">${s.callout}</div>`;
+  panelsEl.appendChild(p);
+});
+
+window.addEventListener('load', () => {
+  const sec = SECTIONS.find(s=>s.id===currentId);
+  if (sec) { sec.init(); setLog(sec.log,sec.logDefault); }
+  btReset(); hpReset(); htReset(); graphDraw({});
+});
+window.addEventListener('resize', () => {
+  const sec = SECTIONS.find(s=>s.id===currentId);
+  if (sec) sec.init();
+});
+</script>
+</body>
+</html>
